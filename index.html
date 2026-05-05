@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>酸鹼中和滴定實驗模擬 (HKDSE Chemistry)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #f3f4f6;
+            --border-color: #e5e7eb;
+            --text-color: #1f2937;
+            --flask-color: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f9fafb;
+            color: var(--text-color);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .panel {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            flex: 1;
+            min-width: 300px;
+        }
+
+        h2 {
+            font-size: 1.2rem;
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+
+        /* 實驗裝置視覺化 */
+        .apparatus {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            height: 500px;
+            justify-content: flex-end;
+            padding-bottom: 20px;
+        }
+
+        /* 滴定管 */
+        .burette-wrapper {
+            position: absolute;
+            top: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .burette {
+            width: 20px;
+            height: 300px;
+            border: 2px solid #9ca3af;
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            position: relative;
+            background: rgba(255, 255, 255, 0.8);
+            overflow: hidden;
+        }
+
+        .burette-liquid {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 100%; /* 隨體積改變 */
+            background-color: rgba(173, 216, 230, 0.5);
+            transition: height 0.3s ease;
+        }
+
+        .stopcock {
+            width: 30px;
+            height: 10px;
+            background-color: #4b5563;
+            margin-top: 5px;
+            border-radius: 2px;
+        }
+
+        /* 滴液動畫 */
+        .drop {
+            width: 6px;
+            height: 10px;
+            background-color: rgba(173, 216, 230, 0.8);
+            border-radius: 50%;
+            position: absolute;
+            top: 340px;
+            opacity: 0;
+        }
+
+        @keyframes dropFall {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(50px); opacity: 0; }
+        }
+
+        /* 錐形瓶 */
+        .flask {
+            width: 120px;
+            height: 120px;
+            position: relative;
+            clip-path: polygon(40% 0, 60% 0, 60% 30%, 100% 100%, 0 100%, 40% 30%);
+            background-color: rgba(255, 255, 255, 0.5);
+            border: 2px solid #9ca3af;
+            display: flex;
+            align-items: flex-end;
+            z-index: 10;
+        }
+
+        .flask::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            border: 2px solid #9ca3af;
+            clip-path: polygon(40% 0, 60% 0, 60% 30%, 100% 100%, 0 100%, 40% 30%);
+            pointer-events: none;
+        }
+
+        .flask-liquid {
+            width: 100%;
+            height: 60%; /* 隨滴定改變 */
+            background-color: var(--flask-color);
+            transition: background-color 0.3s ease, height 0.3s ease;
+        }
+
+        /* 控制面板設計 */
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        select, button {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+
+        select {
+            background-color: white;
+            cursor: pointer;
+        }
+
+        .buttons-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            background-color: #1d4ed8;
+        }
+
+        button:disabled {
+            background-color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .btn-reset {
+            background-color: #ef4444;
+        }
+        .btn-reset:hover {
+            background-color: #dc2626;
+        }
+
+        .status-box {
+            background-color: var(--secondary-color);
+            padding: 15px;
+            border-radius: 6px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .error-msg {
+            color: #ef4444;
+            font-size: 0.9rem;
+            text-align: center;
+            display: none;
+        }
+
+        canvas {
+            width: 100% !important;
+            height: 300px !important;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>酸鹼中和滴定實驗 (Acid-Base Titration)</h1>
+        <p>模擬高中化學 0.1 M 標準溶液滴定 25.0 cm³ 樣本</p>
+    </div>
+
+    <div class="container">
+        <div class="panel">
+            <h2>實驗裝置視覺化</h2>
+            <div class="apparatus">
+                <div class="burette-wrapper">
+                    <div class="burette">
+                        <div class="burette-liquid" id="burette-liquid"></div>
+                    </div>
+                    <div class="stopcock"></div>
+                </div>
+                <div class="drop" id="drop"></div>
+                <div class="flask">
+                    <div class="flask-liquid" id="flask-liquid"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>控制面板</h2>
+            
+            <div class="control-group">
+                <label>滴定管內的溶液 (Titrant - 0.1 M):</label>
+                <select id="titrant" onchange="checkCompatibility()">
+                    <option value="naoh" selected>氫氧化鈉 (NaOH) - 強鹼</option>
+                    <option value="nh3">氨水 (NH₃) - 弱鹼</option>
+                    <option value="hcl">鹽酸 (HCl) - 強酸</option>
+                    <option value="h2so4">硫酸 (H₂SO₄) - 強酸</option>
+                    <option value="ch3cooh">乙酸 (CH₃COOH) - 弱酸</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>錐形瓶內的溶液 (Analyte - 0.1 M, 25.0 cm³):</label>
+                <select id="analyte" onchange="checkCompatibility()">
+                    <option value="hcl" selected>鹽酸 (HCl) - 強酸</option>
+                    <option value="h2so4">硫酸 (H₂SO₄) - 強酸</option>
+                    <option value="ch3cooh">乙酸 (CH₃COOH) - 弱酸</option>
+                    <option value="naoh">氫氧化鈉 (NaOH) - 強鹼</option>
+                    <option value="nh3">氨水 (NH₃) - 弱鹼</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>加入指示劑 (Indicator):</label>
+                <select id="indicator" onchange="updateVisuals()">
+                    <option value="phenolphthalein" selected>酚酞 (Phenolphthalein)</option>
+                    <option value="methyl_orange">甲基橙 (Methyl Orange)</option>
+                    <option value="none">不加指示劑 (None)</option>
+                </select>
+            </div>
+
+            <p class="error-msg" id="error-msg">⚠️ 錯誤：無法進行滴定！請選擇「一酸一鹼」的組合。</p>
+
+            <div class="status-box">
+                已加入體積: <span id="volume-display">0.00</span> cm³<br>
+                <span style="font-size: 0.9rem; color: #4b5563;">目前 pH 值: <span id="ph-display">--</span></span>
+            </div>
+
+            <div class="buttons-row">
+                <button class="btn-add" onclick="addVolume(10.0)">+ 10.0 cm³</button>
+                <button class="btn-add" onclick="addVolume(1.0)">+ 1.0 cm³</button>
+                <button class="btn-add" onclick="addVolume(0.1)">+ 0.1 cm³ (逐滴)</button>
+            </div>
+            <button class="btn-reset" onclick="resetExperiment()">重置實驗 (Reset)</button>
+
+            <h2 style="margin-top: 20px;">滴定曲線圖 (Titration Curve)</h2>
+            <canvas id="titrationChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // 化學品資料庫 (Ka/Kb 及當量數設定)
+        const chemicals = {
+            hcl:     { isAcid: true,  isWeak: false, n: 1, pK: 0 },
+            h2so4:   { isAcid: true,  isWeak: false, n: 2, pK: 0 },     // DSE 視為強二元酸，當量濃度為 2 倍
+            ch3cooh: { isAcid: true,  isWeak: true,  n: 1, pK: 4.76 },  // pKa
+            naoh:    { isAcid: false, isWeak: false, n: 1, pK: 0 },
+            nh3:     { isAcid: false, isWeak: true,  n: 1, pK: 4.75 }   // pKb
+        };
+
+        let state = {
+            vt: 0,
+            pH: 0,
+            dataPoints: []
+        };
+
+        let chartInstance = null;
+
+        // 初始化 Chart.js
+        function initChart() {
+            const ctx = document.getElementById('titrationChart').getContext('2d');
+            chartInstance = new Chart(ctx, {
+                type: 'scatter',
+                data: {
+                    datasets: [{
+                        label: 'pH 值',
+                        data: [],
+                        borderColor: '#2563eb',
+                        backgroundColor: '#2563eb',
+                        showLine: true,
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            title: { display: true, text: '加入滴定液體積 (cm³)' },
+                            min: 0,
+                            max: 50
+                        },
+                        y: {
+                            title: { display: true, text: 'pH' },
+                            min: 0,
+                            max: 14
+                        }
+                    },
+                    animation: { duration: 0 } // 禁用動畫使更新更即時
+                }
+            });
+        }
+
+        /**
+         * 核心計算邏輯：計算混合溶液的 pH 值
+         * 使用 HKDSE 程度的區域近似法 (Regional Approximations)
+         */
+        function calculate_pH(V_t) {
+            const t_key = document.getElementById('titrant').value;
+            const a_key = document.getElementById('analyte').value;
+            
+            const titrant = chemicals[t_key];
+            const analyte = chemicals[a_key];
+
+            // 濃度 (M) = 0.1, 考慮當量數 n (例如 H2SO4 的 n=2)
+            const Ca = 0.1 * analyte.n; 
+            const Ct = 0.1 * titrant.n; 
+            const Va = 25.0; // 錐形瓶初始體積 cm³
+            
+            // 計算當量點體積 Equivalence point
+            const Veq = (Ca * Va) / Ct;
+
+            const moles_a = Ca * Va;
+            const moles_t = Ct * V_t;
+            const V_total = Va + V_t;
+
+            let pH = 0;
+
+            if (analyte.isAcid && !titrant.isAcid) {
+                // 情境 1：錐形瓶為酸，滴定管為鹼
+                if (V_t === 0) {
+                    // 只有酸
+                    if (!analyte.isWeak) pH = -Math.log10(Ca);
+                    else pH = 0.5 * (analyte.pK - Math.log10(Ca));
+                } else if (V_t < Veq) {
+                    // 緩衝區或未完全中和區
+                    if (!analyte.isWeak) {
+                        pH = -Math.log10((moles_a - moles_t) / V_total);
+                    } else {
+                        // 弱酸緩衝公式 (Henderson-Hasselbalch)
+                        pH = analyte.pK + Math.log10(moles_t / (moles_a - moles_t));
+                    }
+                } else if (V_t === Veq) {
+                    // 當量點 (水解)
+                    if (!analyte.isWeak && !titrant.isWeak) pH = 7;
+                    else if (analyte.isWeak && !titrant.isWeak) {
+                        // 弱酸強鹼鹽 (鹼性)
+                        let C_salt = moles_a / V_total;
+                        pH = 7 + 0.5 * analyte.pK + 0.5 * Math.log10(C_salt);
+                    } else if (!analyte.isWeak && titrant.isWeak) {
+                        // 強酸弱鹼鹽 (酸性)
+                        let C_salt = moles_a / V_total;
+                        pH = 7 - 0.5 * titrant.pK - 0.5 * Math.log10(C_salt);
+                    } else {
+                        // 弱酸弱鹼鹽 (近似)
+                        pH = 7 + 0.5 * (analyte.pK - titrant.pK);
+                    }
+                } else if (V_t > Veq) {
+                    // 鹼過量區
+                    let excess_b = moles_t - moles_a;
+                    if (!titrant.isWeak) {
+                        let pOH = -Math.log10(excess_b / V_total);
+                        pH = 14 - pOH;
+                    } else {
+                        // 弱鹼過量 (緩衝)
+                        let pOH = titrant.pK + Math.log10(moles_a / excess_b);
+                        pH = 14 - pOH;
+                    }
+                }
+            } else if (!analyte.isAcid && titrant.isAcid) {
+                // 情境 2：錐形瓶為鹼，滴定管為酸
+                // 邏輯反轉：先計算 pOH，最後求 pH = 14 - pOH
+                let pOH = 0;
+                if (V_t === 0) {
+                    if (!analyte.isWeak) pOH = -Math.log10(Ca);
+                    else pOH = 0.5 * (analyte.pK - Math.log10(Ca));
+                } else if (V_t < Veq) {
+                    if (!analyte.isWeak) {
+                        pOH = -Math.log10((moles_a - moles_t) / V_total);
+                    } else {
+                        pOH = analyte.pK + Math.log10(moles_t / (moles_a - moles_t));
+                    }
+                } else if (V_t === Veq) {
+                    if (!analyte.isWeak && !titrant.isWeak) pOH = 7;
+                    else if (analyte.isWeak && !titrant.isWeak) {
+                        let C_salt = moles_a / V_total;
+                        pOH = 7 + 0.5 * analyte.pK + 0.5 * Math.log10(C_salt);
+                    } else if (!analyte.isWeak && titrant.isWeak) {
+                        let C_salt = moles_a / V_total;
+                        pOH = 7 - 0.5 * titrant.pK - 0.5 * Math.log10(C_salt);
+                    } else {
+                        pOH = 7 + 0.5 * (analyte.pK - titrant.pK);
+                    }
+                } else if (V_t > Veq) {
+                    let excess_a = moles_t - moles_a;
+                    if (!titrant.isWeak) {
+                        let p_H = -Math.log10(excess_a / V_total);
+                        pH = Math.max(0, Math.min(14, p_H)); 
+                        return pH; 
+                    } else {
+                        let p_H = titrant.pK + Math.log10(moles_a / excess_a);
+                        pH = Math.max(0, Math.min(14, p_H));
+                        return pH;
+                    }
+                }
+                pH = 14 - pOH;
+            }
+
+            return Math.max(0, Math.min(14, pH)); // 限制在 0-14 範圍內
+        }
+
+        // 更新介面視覺與顏色
+        function updateVisuals() {
+            // 1. 更新指示劑顏色 (基於精確 pH 值)
+            const indicator = document.getElementById('indicator').value;
+            let r, g, b, a = 0.8;
+
+            if (indicator === 'phenolphthalein') {
+                if (state.pH < 8.3) { r=255; g=255; b=255; a=0.1; } // 無色
+                else if (state.pH > 10.0) { r=255; g=20; b=147; a=0.7; } // 亮粉紅
+                else {
+                    let f = (state.pH - 8.3) / 1.7; // 顏色漸變
+                    r = 255; g = 255 - f * 235; b = 255 - f * 108; a = 0.1 + f * 0.6;
+                }
+            } else if (indicator === 'methyl_orange') {
+                if (state.pH < 3.1) { r=255; g=0; b=0; a=0.7; } // 紅色
+                else if (state.pH > 4.4) { r=255; g=215; b=0; a=0.7; } // 黃色
+                else {
+                    let f = (state.pH - 3.1) / 1.3; // 橙色漸變
+                    r = 255; g = f * 215; b = 0; a = 0.7;
+                }
+            } else {
+                r=255; g=255; b=255; a=0.1; // 無指示劑
+            }
+            
+            document.documentElement.style.setProperty('--flask-color', `rgba(${r},${g},${b},${a})`);
+
+            // 2. 更新滴定管和錐形瓶的液面高度
+            const maxVt = 50;
+            const burettePercent = Math.max(0, ((maxVt - state.vt) / maxVt) * 100);
+            document.getElementById('burette-liquid').style.height = `${burettePercent}%`;
+            
+            const flaskPercent = Math.min(100, 50 + (state.vt / 50) * 40); // 視覺效果
+            document.getElementById('flask-liquid').style.height = `${flaskPercent}%`;
+        }
+
+        // 處理加入液體的動作
+        function addVolume(amount) {
+            if (state.vt >= 50) return; // 滴定管容量限制
+            
+            // 播放滴下動畫
+            const drop = document.getElementById('drop');
+            drop.style.animation = 'none';
+            void drop.offsetWidth; // 觸發重繪
+            drop.style.animation = 'dropFall 0.2s linear';
+
+            state.vt = Math.min(50, state.vt + amount);
+            state.pH = calculate_pH(state.vt);
+            
+            // 更新數據陣列
+            state.dataPoints.push({ x: state.vt, y: state.pH });
+
+            // 更新 UI
+            document.getElementById('volume-display').innerText = state.vt.toFixed(2);
+            document.getElementById('ph-display').innerText = state.pH.toFixed(2);
+            
+            chartInstance.data.datasets[0].data = state.dataPoints;
+            chartInstance.update();
+
+            updateVisuals();
+        }
+
+        // 檢查酸鹼選擇是否合法 (不能酸加酸)
+        function checkCompatibility() {
+            const t = chemicals[document.getElementById('titrant').value];
+            const a = chemicals[document.getElementById('analyte').value];
+            
+            const isValid = (t.isAcid !== a.isAcid);
+            const btns = document.querySelectorAll('.btn-add');
+            const errorMsg = document.getElementById('error-msg');
+
+            if (!isValid) {
+                btns.forEach(btn => btn.disabled = true);
+                errorMsg.style.display = 'block';
+            } else {
+                btns.forEach(btn => btn.disabled = false);
+                errorMsg.style.display = 'none';
+                resetExperiment(); // 自動重置以確保數據正確
+            }
+        }
+
+        // 重置實驗
+        function resetExperiment() {
+            state.vt = 0;
+            state.dataPoints = [];
+            state.pH = calculate_pH(0); // 初始 pH
+
+            // 存入原點
+            state.dataPoints.push({ x: state.vt, y: state.pH });
+
+            document.getElementById('volume-display').innerText = '0.00';
+            document.getElementById('ph-display').innerText = state.pH.toFixed(2);
+            
+            chartInstance.data.datasets[0].data = state.dataPoints;
+            chartInstance.update();
+
+            updateVisuals();
+        }
+
+        // 頁面載入初始化
+        window.onload = () => {
+            initChart();
+            checkCompatibility();
+        };
+    </script>
+</body>
+</html>
